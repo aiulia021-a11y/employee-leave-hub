@@ -1,0 +1,95 @@
+
+
+CREATE TABLE department (
+    dept_id SERIAL PRIMARY KEY,
+    department_name VARCHAR(100) NOT NULL,
+    manager_id INT,
+    max_absent_employees INT NOT NULL DEFAULT 1
+);
+
+CREATE TABLE employee (
+    empl_id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(150) UNIQUE NOT NULL,
+    role VARCHAR(20) NOT NULL CHECK (role IN ('USER','DEPT_RESP','ADMIN')),
+    dept_id INT NOT NULL,
+    annual_leave_days INT NOT NULL DEFAULT 21,
+    available_leave_days INT NOT NULL DEFAULT 21,
+    FOREIGN KEY (dept_id) REFERENCES department(dept_id)
+);
+
+ALTER TABLE department
+    ADD CONSTRAINT fk_dept_manager FOREIGN KEY (manager_id) REFERENCES employee(empl_id);
+
+CREATE TABLE leave_type (
+    leave_type_id SERIAL PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    code VARCHAR(10) NOT NULL CHECK (code IN ('CO','CM','FP','SPECIAL')),
+    requires_attachment BOOLEAN NOT NULL DEFAULT FALSE,
+    paid BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE leave_request (
+    leave_request_id SERIAL PRIMARY KEY,
+    empl_id INT NOT NULL,
+    leave_type_id INT NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    working_days INT NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'DRAFT'
+        CHECK (status IN ('DRAFT','PENDING','APPROVED','REJECTED','CANCELLED')),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (empl_id) REFERENCES employee(empl_id),
+    FOREIGN KEY (leave_type_id) REFERENCES leave_type(leave_type_id),
+    CHECK (end_date >= start_date)
+);
+
+CREATE TABLE leave_workflow (
+    workflow_id SERIAL PRIMARY KEY,
+    leave_request_id INT NOT NULL,
+    empl_id INT NOT NULL,
+    old_status VARCHAR(20),
+    current_status VARCHAR(20) NOT NULL,
+    changed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (leave_request_id) REFERENCES leave_request(leave_request_id),
+    FOREIGN KEY (empl_id) REFERENCES employee(empl_id)
+);
+
+CREATE TABLE attachment (
+    attachment_id SERIAL PRIMARY KEY,
+    leave_request_id INT NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    file_path VARCHAR(500) NOT NULL,
+    uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (leave_request_id) REFERENCES leave_request(leave_request_id)
+);
+
+
+INSERT INTO department (department_name, max_absent_employees)
+VALUES ('IT', 2);
+
+INSERT INTO employee (name, email, role, dept_id, annual_leave_days, available_leave_days)
+VALUES ('Ion Popescu', 'ion.popescu@company.com', 'USER', 1, 21, 21);
+
+INSERT INTO leave_type (name, code, requires_attachment, paid)
+VALUES ('Concediu de odihna', 'CO', false, true);
+
+INSERT INTO leave_request (empl_id, leave_type_id, start_date, end_date, working_days, status, created_at)
+VALUES (1, 1, '2026-08-20', '2026-08-24', 5, 'DRAFT', NOW());
+
+INSERT INTO leave_type (name, code, requires_attachment, paid) VALUES
+('Concediu medical', 'CM', true, true),
+('Concediu fara plata', 'FP', false, false),
+('Eveniment special', 'SPECIAL', false, true);
+
+INSERT INTO employee (name, email, role, dept_id, annual_leave_days, available_leave_days) VALUES
+('Maria Ionescu', 'maria.ionescu@company.com', 'DEPT_RESP', 1, 21, 21),
+('Andrei Popa', 'andrei.popa@company.com', 'USER', 1, 21, 21);
+
+UPDATE department SET manager_id = 2 WHERE dept_id = 1;
+
+INSERT INTO department (department_name, max_absent_employees) VALUES ('HR', 1);
+
+INSERT INTO leave_request (empl_id, leave_type_id, start_date, end_date, working_days, status, created_at) VALUES
+(2, 1, '2026-09-01', '2026-09-05', 5, 'PENDING', NOW()),
+(3, 2, '2026-08-25', '2026-08-26', 2, 'PENDING', NOW());

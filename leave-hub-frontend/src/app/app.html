@@ -1,0 +1,43 @@
+<div class="container">
+  <h1>Employee Leave Hub</h1>
+
+  <h2>Creeaza cerere</h2>
+  <div class="form-row">
+    <select [(ngModel)]="newRequest.emplId">
+      <option [ngValue]="null">-- angajat --</option>
+      <option *ngFor="let e of employees" [ngValue]="e.emplId">{{e.name}}</option>
+    </select>
+    <select [(ngModel)]="newRequest.leaveTypeId">
+      <option [ngValue]="null">-- tip concediu --</option>
+      <option *ngFor="let t of leaveTypes" [ngValue]="t.leaveTypeId">{{t.name}}</option>
+    </select>
+    <input type="date" [(ngModel)]="newRequest.startDate">
+    <input type="date" [(ngModel)]="newRequest.endDate">
+    <button class="btn-submit" (click)="createRequest()">Trimite cerere</button>
+  </div>
+
+  <h2>Cereri</h2>
+  <table>
+    <tr>
+      <th>ID</th><th>Angajat</th><th>Tip</th><th>Perioada</th><th>Zile</th><th>Status</th><th>Actiuni</th>
+    </tr>
+    <tr *ngFor="let r of leaveRequests">
+      <td>{{r.leaveRequestId}}</td>
+      <td>{{r.employee?.name}}</td>
+      <td>{{r.leaveType?.name}}</td>
+      <td>{{r.startDate}} - {{r.endDate}}</td>
+      <td>{{r.workingDays}}</td>
+      <td><span class="status" [ngClass]="'status-' + r.status">{{r.status}}</span></td>
+      <td class="actions">
+        <input placeholder="comentariu" [(ngModel)]="statusUpdate[r.leaveRequestId].comment"
+               *ngIf="statusUpdate[r.leaveRequestId] !== undefined">
+        <input placeholder="comentariu" (focus)="statusUpdate[r.leaveRequestId] = statusUpdate[r.leaveRequestId] || {comment:''}"
+               *ngIf="statusUpdate[r.leaveRequestId] === undefined">
+        <button class="btn-pending" (click)="updateStatus(r.leaveRequestId, 'PENDING')">Trimite</button>
+        <button class="btn-approve" (click)="updateStatus(r.leaveRequestId, 'APPROVED')">Aproba</button>
+        <button class="btn-reject" (click)="updateStatus(r.leaveRequestId, 'REJECTED')">Respinge</button>
+        <button class="btn-pdf" (click)="downloadPdf(r.leaveRequestId)">PDF</button>
+      </td>
+    </tr>
+  </table>
+</div>
